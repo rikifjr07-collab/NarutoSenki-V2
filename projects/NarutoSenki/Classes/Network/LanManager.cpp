@@ -13,8 +13,9 @@ using namespace ExitGames::Photon;
 
 static const std::vector<JString> SERVER_APP_IDS = {
 	L"f79e9a91-e345-405e-ab50-c8b202988568", // Lobby 1
-	L"f79e9a91-e345-405e-ab50-c8b202988568", // Lobby 2 (Ganti dengan App ID ke-2)
-	L"f79e9a91-e345-405e-ab50-c8b202988568"  // Lobby 3 (Ganti dengan App ID ke-3)
+	L"74c097bc-5a46-4277-88bc-c25a7a546933", // Lobby 2 (Ganti dengan App ID ke-2)
+	L"812f37e7-c3c0-4b23-9f62-c3195e5b6d67", // Lobby 3 (Ganti dengan App ID ke-3)
+    L"9f9f4a14-4a0c-4f6c-9215-63002ec08c07"
 };
 static const JString PHOTON_APP_VER = L"1.0";
 
