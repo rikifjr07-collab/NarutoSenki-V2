@@ -159,7 +159,7 @@ private:
     void leaveRoomReturn(int errorCode, const ExitGames::Common::JString& errorString) override {}
     void joinLobbyReturn() override {}
     void leaveLobbyReturn() override {}
-    void onAppStatsUpdate(int peerCount, int masterPeerCount, int roomCount) override;
+    void onAppStatsUpdate(void) override;
 
     struct OutgoingPkt {
         string data;
