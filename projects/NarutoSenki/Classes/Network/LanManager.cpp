@@ -309,9 +309,12 @@ void LanManager::sendGamePacket(const string &rawPacket, bool reliable)
 	_sendQueue.push({tagged, reliable});
 }
 
-void LanManager::onAppStatsUpdate(int peerCount, int masterPeerCount, int roomCount)
+void LanManager::onAppStatsUpdate(void)
 {
-	_onlineCount = masterPeerCount;
+	if (_photonClient)
+	{
+		_onlineCount = _photonClient->getCountPlayersOnline();
+	}
 }
 
 void LanManager::connectReturn(int errorCode, const JString& errorString, const JString& region, const JString& cluster)
