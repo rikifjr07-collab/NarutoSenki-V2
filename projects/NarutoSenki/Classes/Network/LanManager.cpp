@@ -409,6 +409,23 @@ void LanManager::connectReturn(int errorCode, const JString& errorString, const 
 		_photonClient->opJoinRoom(roomJStr);
 	}
 }
+void LanManager::joinOrCreateRoomReturn(int localPlayerNr, const Hashtable& gameProperties, const Hashtable& playerProperties, int errorCode, const JString& errorString)
+{
+	if (_isProbingStats)
+	{
+		if (errorCode == 0)
+		{
+			_channelSubscribed = true;
+			std::lock_guard<std::mutex> lock(_dataMutex);
+			_chatQueue.push_back(format("Sistem: Masuk Chat Publik Lobby {}.", _selectedServer + 1));
+		}
+		else
+		{
+			std::lock_guard<std::mutex> lock(_dataMutex);
+			_chatQueue.push_back("Sistem: Chat Publik penuh (20/20).");
+		}
+	}
+}
 
 void LanManager::joinRoomReturn(int localPlayerNr, const Hashtable& gameProperties, const Hashtable& playerProperties, int errorCode, const JString& errorString)
 {
