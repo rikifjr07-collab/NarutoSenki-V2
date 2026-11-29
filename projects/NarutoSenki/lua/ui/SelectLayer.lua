@@ -636,23 +636,29 @@ function SelectLayer:initMultiplayerUI()
     local slotMenu = ui.newMenu(slotMenuItems)
     slotMenu:setPosition(0, 0)
     self._mpSlotLayer:addChild(slotMenu, 5)
-        -- Kotak Chat (Otomatis jadi Chat Server saat di lobi, dan Chat Room saat di dalam room)
-    local chatBg = CCLayerColor:create(ccc4(0, 0, 0, 180), 145, 64)
-    chatBg:setPosition(6, 58)
+        -- Kotak Chat (Bisa digulir ke atas/bawah dengan jari menggunakan CCScrollView)
+    local chatBg = CCLayerColor:create(ccc4(0, 0, 0, 185), 145, 66)
+    chatBg:setPosition(6, 56)
     self:addChild(chatBg, 115)
 
-    self._chatTitleLbl = CCLabelTTF:create('[ Chat Server ]', 'Arial', 8)
+    self._chatTitleLbl = CCLabelTTF:create('[ Chat Room ]', 'Arial', 8)
     self._chatTitleLbl:setAnchorPoint(CCPoint(0, 1))
     self._chatTitleLbl:setPosition(9, 120)
-    self._chatTitleLbl:setColor(ccc3(120, 220, 255))
+    self._chatTitleLbl:setColor(ccc3(255, 220, 100))
     self:addChild(self._chatTitleLbl, 116)
 
     self._chatLines = {}
-    self._chatDisplay = CCLabelTTF:create('Menghubungkan chat...', 'Arial', 8, CCSizeMake(140, 32), kCCTextAlignmentLeft)
-    self._chatDisplay:setAnchorPoint(CCPoint(0, 1))
-    self._chatDisplay:setPosition(9, 109)
+    self._chatScrollView = CCScrollView:create(CCSizeMake(138, 34))
+    self._chatScrollView:setDirection(kCCScrollViewDirectionVertical)
+    self._chatScrollView:setBounceable(true)
+    self._chatScrollView:setPosition(9, 76)
+    self:addChild(self._chatScrollView, 116)
+
+    self._chatDisplay = CCLabelTTF:create('Masuk/Buat Room untuk chat...', 'Arial', 8, CCSizeMake(136, 0), kCCTextAlignmentLeft)
+    self._chatDisplay:setAnchorPoint(CCPoint(0, 0))
     self._chatDisplay:setColor(ccc3(235, 235, 235))
-    self:addChild(self._chatDisplay, 116)
+    self._chatScrollView:addChild(self._chatDisplay)
+    self._chatScrollView:setContentSize(CCSizeMake(138, 34))
 
     local chatInputBg = CCScale9Sprite:createWithSpriteFrameName('team_bg.png')
     self._chatEditBox = CCEditBox:create(CCSizeMake(106, 18), chatInputBg)
@@ -662,13 +668,13 @@ function SelectLayer:initMultiplayerUI()
     self._chatEditBox:setPlaceHolder('Ketik chat...')
     self._chatEditBox:setMaxLength(50)
     self._chatEditBox:setReturnType(kKeyboardReturnTypeSend)
-    self._chatEditBox:setPosition(60, 68)
+    self._chatEditBox:setPosition(60, 66)
     self:addChild(self._chatEditBox, 117)
 
     local sendChatLbl = CCLabelTTF:create('[Kirim]', 'Arial', 9)
     sendChatLbl:setColor(ccc3(120, 255, 120))
     local sendChatBtn = CCMenuItemLabel:create(sendChatLbl)
-    sendChatBtn:setPosition(132, 68)
+    sendChatBtn:setPosition(132, 66)
     sendChatBtn:registerScriptTapHandler(function()
         local msg = self._chatEditBox:getText()
         if msg and msg ~= '' then
@@ -679,6 +685,68 @@ function SelectLayer:initMultiplayerUI()
     local chatMenu = ui.newMenu({sendChatBtn})
     chatMenu:setPosition(0, 0)
     self:addChild(chatMenu, 117)
+
+    -- PANEL DAFTAR ROOM PUBLIK DI KANAN (Di bawah tombol Hall of Fame)
+    self._roomScrollOffset = 0
+    local roomBoxBg = CCLayerColor:create(ccc4(0, 0, 0, 185), 112, 82)
+    roomBoxBg:setPosition(width - 152, height - 138)
+    self:addChild(roomBoxBg, 115)
+
+    local roomHeader = CCLabelTTF:create('Room Publik:', 'Arial', 8)
+    roomHeader:setAnchorPoint(CCPoint(0, 1))
+    roomHeader:setPosition(width - 148, height - 59)
+    roomHeader:setColor(ccc3(120, 220, 255))
+    self:addChild(roomHeader, 116)
+
+    self._roomRowLabels = {}
+    self._roomRowNames = {}
+    local roomMenuItems = {}
+
+    -- Tombol Gulir Atas & Bawah untuk Daftar Room
+    local upLbl = CCLabelTTF:create('[▲]', 'Arial', 9)
+    local upBtn = CCMenuItemLabel:create(upLbl)
+    upBtn:setPosition(width - 66, height - 63)
+    upBtn:registerScriptTapHandler(function()
+        if self._roomScrollOffset > 0 then
+            self._roomScrollOffset = self._roomScrollOffset - 1
+        end
+    end)
+
+    local downLbl = CCLabelTTF:create('[▼]', 'Arial', 9)
+    local downBtn = CCMenuItemLabel:create(downLbl)
+    downBtn:setPosition(width - 49, height - 63)
+    downBtn:registerScriptTapHandler(function()
+        local total = ud:getIntegerForKey('net_room_count') or 0
+        if self._roomScrollOffset + 3 < total then
+            self._roomScrollOffset = self._roomScrollOffset + 1
+        end
+    end)
+    table.insert(roomMenuItems, upBtn)
+    table.insert(roomMenuItems, downBtn)
+
+    for r = 1, 3 do
+        local rowIdx = r
+        local rowLbl = CCLabelTTF:create('Kosong...', 'Arial', 8)
+        rowLbl:setColor(ccc3(220, 220, 220))
+        local rowBtn = CCMenuItemLabel:create(rowLbl)
+        rowBtn:setAnchorPoint(CCPoint(0, 0.5))
+        rowBtn:setPosition(width - 148, height - 66 - (r * 19))
+        rowBtn:registerScriptTapHandler(function()
+            local targetRoom = self._roomRowNames[rowIdx]
+            if targetRoom and targetRoom ~= '' then
+                local txt = self._nameEditBox:getText()
+                if txt and txt ~= '' then ud:setStringForKey('net_cmd', 'NAME:' .. txt) end
+                ud:setStringForKey('net_cmd', 'JOIN:' .. targetRoom)
+                audio.playSound('Audio/Menu/confirm.ogg')
+            end
+        end)
+        self._roomRowLabels[r] = rowLbl
+        table.insert(roomMenuItems, rowBtn)
+    end
+
+    local roomMenu = ui.newMenu(roomMenuItems)
+    roomMenu:setPosition(0, 0)
+    self:addChild(roomMenu, 117)
 
     self:schedule(function()
         self:refreshMultiplayerSlots()
@@ -704,35 +772,51 @@ function SelectLayer:refreshMultiplayerSlots()
         end
     end
 
-    -- Selalu perbarui pesan chat baik saat di Chat Server maupun Chat Room
+    -- Perbarui Daftar Room Publik di Kanan
+    local totalRooms = ud:getIntegerForKey('net_room_count') or 0
+    if self._roomScrollOffset > math.max(0, totalRooms - 3) then
+        self._roomScrollOffset = math.max(0, totalRooms - 3)
+    end
+    for r = 1, 3 do
+        local idx = self._roomScrollOffset + r - 1
+        if idx < totalRooms then
+            local rName = ud:getStringForKey('net_room_name_' .. tostring(idx)) or ''
+            local pCnt = ud:getIntegerForKey('net_room_players_' .. tostring(idx)) or 1
+            local pMax = ud:getIntegerForKey('net_room_max_' .. tostring(idx)) or 6
+            self._roomRowNames[r] = rName
+            self._roomRowLabels[r]:setString(string.format('Room %s (%d/%d) >', rName, pCnt, pMax))
+            self._roomRowLabels[r]:setColor(ccc3(120, 255, 140))
+        else
+            self._roomRowNames[r] = ''
+            self._roomRowLabels[r]:setString(r == 1 and totalRooms == 0 and 'Belum ada room' or '-')
+            self._roomRowLabels[r]:setColor(ccc3(160, 160, 160))
+        end
+    end
+
+    -- Perbarui Riwayat Chat (Maksimal 30 baris & otomatis gulir ke paling bawah)
     local newChat = ud:getStringForKey('net_new_chat')
     if newChat and newChat ~= '' then
         ud:setStringForKey('net_new_chat', '')
         for line in string.gmatch(newChat, '[^\n]+') do
             table.insert(self._chatLines, line)
-            if #self._chatLines > 3 then
+            if #self._chatLines > 30 then
                 table.remove(self._chatLines, 1)
             end
         end
-        if self._chatDisplay then
+        if self._chatDisplay and self._chatScrollView then
             self._chatDisplay:setString(table.concat(self._chatLines, '\n'))
+            local lblH = math.max(34, self._chatDisplay:getContentSize().height + 4)
+            self._chatScrollView:setContentSize(CCSizeMake(138, lblH))
+            self._chatScrollView:setContentOffset(CCPoint(0, 0), false)
         end
     end
 
     if not myId or myId == 0 then
-        if self._chatTitleLbl then
-            self._chatTitleLbl:setString('[ Chat Server ]')
-            self._chatTitleLbl:setColor(ccc3(120, 220, 255))
-        end
         if self._mpSlotLayer then self._mpSlotLayer:setVisible(false) end
         if self._teamSelector then self._teamSelector:setVisible(true) end
         return
     end
 
-    if self._chatTitleLbl then
-        self._chatTitleLbl:setString('[ Chat Room ]')
-        self._chatTitleLbl:setColor(ccc3(255, 220, 100))
-    end
     if self._mpSlotLayer then self._mpSlotLayer:setVisible(true) end
     if self._teamSelector then self._teamSelector:setVisible(false) end
 
