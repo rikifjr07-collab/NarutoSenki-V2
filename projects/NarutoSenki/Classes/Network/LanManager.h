@@ -109,6 +109,8 @@ public:
 	void requestMoveSlot(int targetSlot);
 	void requestSelectHero(const string &heroName);
 	void hostStartGame();
+    bool areAllPlayersReady();
+
 	bool isGameStartedSignal() const { return _gameStarted; }
 	void clearGameStartedSignal() { _gameStarted = false; }
 
