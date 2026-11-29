@@ -336,7 +336,7 @@ void LanManager::onRoomListUpdate(void)
 	for (unsigned int i = 0; i < rooms.getSize(); i++)
 	{
 		const auto* r = rooms[i];
-		if (r && r->getIsOpen() && r->getIsVisible())
+		if (r && r->getIsOpen())
 		{
 			string rName = r->getName().UTF8Representation().cstr();
 			if (rName != "GLOBAL_LOBBY_CHAT")
