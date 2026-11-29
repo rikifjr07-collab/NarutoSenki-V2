@@ -126,6 +126,14 @@ void SelectLayer::updateNetworkLobby(float dt)
 	ud->setIntegerForKey("net_my_id", lan->isMultiplayer() ? lan->getMyPlayerId() : 0);
 	ud->setIntegerForKey("net_server_idx", lan->getSelectedServer());
 	ud->setIntegerForKey("net_online_count", lan->getServerOnlineCount());
+    auto rooms = lan->getPublicRoomList();
+	ud->setIntegerForKey("net_room_count", (int)rooms.size());
+	for (int i = 0; i < (int)rooms.size(); i++)
+	{
+		ud->setStringForKey(format("net_room_name_{}", i).c_str(), rooms[i].roomName);
+		ud->setIntegerForKey(format("net_room_players_{}", i).c_str(), rooms[i].playerCount);
+		ud->setIntegerForKey(format("net_room_max_{}", i).c_str(), rooms[i].maxPlayers);
+	}
 
 	for (int i = 0; i < 6; i++)
 	{
