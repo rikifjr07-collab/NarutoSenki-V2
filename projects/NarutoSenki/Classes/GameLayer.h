@@ -112,6 +112,8 @@ public:
 	void updateViewPoint(float dt);
 	void updateGameTime(float dt);
     void updateNetworkSync(float dt);
+    void onToggleBattleChat(Ref* sender);
+    void onSendBattleChat(Ref* sender);
 
 	Hero *addHero(const HeroData &data, int charId);
 	Hero *addHero(const string &name, Role role, Group group, Vec2 spawnPoint, int charNo);
