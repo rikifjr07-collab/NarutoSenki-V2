@@ -49,6 +49,13 @@ void SelectLayer::onGameStart()
 	auto lan = LanManager::getInstance();
 	if (lan->isHost())
 	{
+		if (!lan->areAllPlayersReady())
+		{
+			// Tolak start dan tampilkan peringatan jika ada pemain yang belum pilih hero
+			SimpleAudioEngine::sharedEngine()->playEffect("Audio/Menu/cancel.ogg");
+			UserDefault::sharedUserDefault()->setStringForKey("net_new_chat", "Sistem: Tunggu semua player pilih hero!");
+			return;
+		}
 		lan->hostStartGame();
 	}
 	else if (lan->isClient() && !lan->isGameStartedSignal())
@@ -126,7 +133,9 @@ void SelectLayer::updateNetworkLobby(float dt)
 	ud->setIntegerForKey("net_my_id", lan->isMultiplayer() ? lan->getMyPlayerId() : 0);
 	ud->setIntegerForKey("net_server_idx", lan->getSelectedServer());
 	ud->setIntegerForKey("net_online_count", lan->getServerOnlineCount());
-    auto rooms = lan->getPublicRoomList();
+    ud->setBoolForKey("net_all_ready", lan->areAllPlayersReady());
+
+	auto rooms = lan->getPublicRoomList();
 	ud->setIntegerForKey("net_room_count", (int)rooms.size());
 	for (int i = 0; i < (int)rooms.size(); i++)
 	{
