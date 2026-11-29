@@ -78,10 +78,16 @@ if (LanManager::getInstance()->isMultiplayer())
     {
         auto hud = layer->getHudLayer();
 
-        // Tampilan 3 baris pesan chat di pojok kiri atas arena
-        auto chatBoxLabel = CCLabelTTF::create("", "Arial", 10, CCSizeMake(220, 42), kCCTextAlignmentLeft);
+        // Latar belakang tipis untuk 3 baris pesan chat di bawah tombol Gear kiri
+        auto chatBg = CCLayerColor::create(ccc4(0, 0, 0, 120), 175, 42);
+        chatBg->setPosition(Vec2(10, winSize.height - 144));
+        chatBg->setTag(9900);
+        hud->addChild(chatBg, 499);
+
+        // Tampilan 3 baris pesan chat (digeser ke bawah tombol Gear sesuai tanda panah)
+        auto chatBoxLabel = CCLabelTTF::create("", "Arial", 10, CCSizeMake(170, 40), kCCTextAlignmentLeft);
         chatBoxLabel->setAnchorPoint(Vec2(0.0f, 1.0f));
-        chatBoxLabel->setPosition(Vec2(12, winSize.height - 52));
+        chatBoxLabel->setPosition(Vec2(14, winSize.height - 104));
         chatBoxLabel->setColor(ccc3(255, 255, 220));
         chatBoxLabel->setTag(9901);
         hud->addChild(chatBoxLabel, 500);
@@ -109,17 +115,19 @@ if (LanManager::getInstance()->isMultiplayer())
         sendMenu->setTag(9903);
         hud->addChild(sendMenu, 501);
 
-        // Tombol [CHAT] di bagian atas layar
+        // Tombol [CHAT] di bagian atas layar dengan kotak gelap agar jelas terlihat
+        auto btnBg = CCLayerColor::create(ccc4(0, 0, 0, 140), 56, 18);
+        btnBg->setPosition(Vec2(winSize.width / 2 - 28, winSize.height - 29));
+        hud->addChild(btnBg, 500);
+
         auto toggleLbl = CCLabelTTF::create("[ CHAT ]", "Arial", 11);
         toggleLbl->setColor(ccc3(120, 220, 255));
         auto toggleItem = CCMenuItemLabel::create(toggleLbl, layer, menu_selector(GameLayer::onToggleBattleChat));
-        toggleItem->setPosition(Vec2(winSize.width / 2, winSize.height - 22));
+        toggleItem->setPosition(Vec2(winSize.width / 2, winSize.height - 20));
         auto toggleMenu = CCMenu::create(toggleItem, nullptr);
         toggleMenu->setPosition(Vec2(0, 0));
         hud->addChild(toggleMenu, 501);
-    }
-
-
+	}
 }
 
 }
