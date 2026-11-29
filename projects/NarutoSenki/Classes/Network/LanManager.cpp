@@ -207,6 +207,15 @@ void LanManager::disconnect()
 
 bool LanManager::startHost()
 {
+	// Jika sedang terhubung di Chat Publik, kirim pengumuman otomatis sebelum pindah ke Room!
+	if (_isProbingStats && _channelSubscribed)
+	{
+		string announce = format("Sistem: [{}] buka Room di Lobby {}! Ketik '{}' lalu klik JOIN",
+								 getMyUsername(), _selectedServer + 1, getMyUsername());
+		sendGamePacket("CHAT:" + announce, true);
+		std::this_thread::sleep_for(std::chrono::milliseconds(150));
+	}
+
 	disconnect();
 
 	_roomCode = getMyUsername();
@@ -377,6 +386,9 @@ void LanManager::connectReturn(int errorCode, const JString& errorString, const 
 	{
 		std::lock_guard<std::mutex> lock(_dataMutex);
 		_statusMsg = format("Lobby {} Siap", _selectedServer + 1);
+		RoomOptions chatOpts;
+		chatOpts.setMaxPlayers(20);
+		_photonClient->opJoinOrCreateRoom(JString(L"GLOBAL_LOBBY_CHAT"), chatOpts);
 		return;
 	}
 
@@ -398,24 +410,6 @@ void LanManager::connectReturn(int errorCode, const JString& errorString, const 
 	}
 }
 
-void LanManager::createRoomReturn(int localPlayerNr, const Hashtable& gameProperties, const Hashtable& playerProperties, int errorCode, const JString& errorString)
-{
-	if (errorCode == 0)
-	{
-		_channelSubscribed = true;
-		std::lock_guard<std::mutex> lock(_dataMutex);
-		_statusMsg = format("L{} | Room: {} (1/6)", _selectedServer + 1, _roomCode);
-		_chatQueue.push_back("Sistem: Room " + _roomCode + " dibuat.");
-	}
-	else
-	{
-		std::lock_guard<std::mutex> lock(_dataMutex);
-		_statusMsg = "Gagal Buat Room (" + std::to_string(errorCode) + ")";
-		_running = false;
-		_isHost = false;
-	}
-}
-
 void LanManager::joinRoomReturn(int localPlayerNr, const Hashtable& gameProperties, const Hashtable& playerProperties, int errorCode, const JString& errorString)
 {
 	if (_isProbingStats)
@@ -424,7 +418,7 @@ void LanManager::joinRoomReturn(int localPlayerNr, const Hashtable& gameProperti
 		{
 			_channelSubscribed = true;
 			std::lock_guard<std::mutex> lock(_dataMutex);
-			_chatQueue.push_back(format("Sistem: Terhubung ke Chat Lobby {}.", _selectedServer + 1));
+			_chatQueue.push_back(format("Sistem: Masuk Chat Publik Lobby {}.", _selectedServer + 1));
 		}
 		return;
 	}
@@ -443,9 +437,28 @@ void LanManager::joinRoomReturn(int localPlayerNr, const Hashtable& gameProperti
 	else
 	{
 		std::lock_guard<std::mutex> lock(_dataMutex);
-		_statusMsg = "Room Tidak Ditemukan";
+		_statusMsg = "Room '" + _roomCode + "' Tidak Ada";
 		_running = false;
 		_isClient = false;
+	}
+}
+
+
+void LanManager::createRoomReturn(int localPlayerNr, const Hashtable& gameProperties, const Hashtable& playerProperties, int errorCode, const JString& errorString)
+{
+	if (errorCode == 0)
+	{
+		_channelSubscribed = true;
+		std::lock_guard<std::mutex> lock(_dataMutex);
+		_statusMsg = format("L{} | Room: {} (1/6)", _selectedServer + 1, _roomCode);
+		_chatQueue.push_back("Sistem: Room " + _roomCode + " dibuat.");
+	}
+	else
+	{
+		std::lock_guard<std::mutex> lock(_dataMutex);
+		_statusMsg = "Gagal Buat Room (" + std::to_string(errorCode) + ")";
+		_running = false;
+		_isHost = false;
 	}
 }
 
