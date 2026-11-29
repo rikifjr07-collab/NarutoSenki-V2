@@ -12,6 +12,8 @@
 #include "Systems/SessionState.hpp"
 #include "Network/LanManager.h"
 #include <deque>
+#include "cocos-ext.h"
+USING_NS_CC_EXT;
 
 GameLayer *_gLayer = nullptr;
 bool _isFullScreen = false;
