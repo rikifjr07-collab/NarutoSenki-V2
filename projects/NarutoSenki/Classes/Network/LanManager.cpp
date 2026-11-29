@@ -894,6 +894,19 @@ void LanManager::hostStartGame()
 	sendGamePacket("START", true);
 	_gameStarted = true;
 }
+bool LanManager::areAllPlayersReady()
+{
+    std::lock_guard<std::mutex> lock(_dataMutex);
+    for (int i = 0; i < 6; i++)
+    {
+        // Jika slot diisi oleh pemain asli (Host = 1, Client = 2..6) tapi heronya masih kosong -> BELUM SIAP
+        if (_slots[i].ownerId > 0 && _slots[i].heroName.empty())
+        {
+            return false;
+        }
+    }
+    return true;
+}
 
 void LanManager::sendClientInput(float dirX, float dirY, int actionType, float posX, float posY, bool isFlipped)
 {
