@@ -11,6 +11,7 @@
 #include "Systems/SpawnSystem.hpp"
 #include "Systems/SessionState.hpp"
 #include "Network/LanManager.h"
+#include <deque>
 
 GameLayer *_gLayer = nullptr;
 bool _isFullScreen = false;
@@ -71,6 +72,74 @@ for (int i = 0; i < (int)layer->_CharacterArray.size(); i++)
 if (LanManager::getInstance()->isMultiplayer())
 {
 	layer->schedule(schedule_selector(GameLayer::updateNetworkSync), 0.08f);
+    if (LanManager::getInstance()->isMultiplayer() && layer->getHudLayer())
+{
+	auto hud = layer->getHudLayer();
+
+	// Tampilan 3 baris pesan chat di pojok kiri atas arena
+	auto chatBoxLabel = CCLabelTTF::create("", "Arial", 10, CCSizeMake(220, 42), kCCTextAlignmentLeft);
+	chatBoxLabel->setAnchorPoint(Vec2(0.0f, 1.0f));
+	chatBoxLabel->setPosition(Vec2(12, winSize.height - 52));
+	chatBoxLabel->setColor(ccc3(255, 255, 220));
+	chatBoxLabel->setTag(9901);
+	hud->addChild(chatBoxLabel, 500);
+
+	// Kotak ketik pesan (tersembunyi sampai tombol [CHAT] diklik)
+	auto editBg = CCScale9Sprite::createWithSpriteFrameName("team_bg.png");
+	auto chatInput = CCEditBox::create(CCSizeMake(140, 22), editBg);
+	chatInput->setFontName("Arial");
+	chatInput->setFontSize(10);
+	chatInput->setFontColor(ccc3(255, 255, 255));
+	chatInput->setPlaceHolder("Pesan ke tim/room...");
+	chatInput->setMaxLength(50);
+	chatInput->setPosition(Vec2(winSize.width / 2 - 20, winSize.height - 45));
+	chatInput->setVisible(false);
+	chatInput->setTag(9902);
+	hud->addChild(chatInput, 501);
+
+	auto sendLbl = CCLabelTTF::create("[KIRIM]", "Arial", 11);
+	sendLbl->setColor(ccc3(120, 255, 120));
+	auto sendItem = CCMenuItemLabel::create(sendLbl, [hud](Ref*) {
+		auto box = dynamic_cast<CCEditBox*>(hud->getChildByTag(9902));
+		auto menu = hud->getChildByTag(9903);
+		if (box)
+		{
+			string txt = box->getText();
+			if (!txt.empty())
+			{
+				LanManager::getInstance()->sendChatMessage(txt);
+				box->setText("");
+			}
+			box->setVisible(false);
+		}
+		if (menu) menu->setVisible(false);
+	});
+	sendItem->setPosition(Vec2(winSize.width / 2 + 78, winSize.height - 45));
+	auto sendMenu = CCMenu::create(sendItem, nullptr);
+	sendMenu->setPosition(Vec2::ZERO);
+	sendMenu->setVisible(false);
+	sendMenu->setTag(9903);
+	hud->addChild(sendMenu, 501);
+
+	// Tombol [CHAT] di bagian atas layar untuk membuka/menutup kotak ketik
+	auto toggleLbl = CCLabelTTF::create("[ CHAT ]", "Arial", 11);
+	toggleLbl->setColor(ccc3(120, 220, 255));
+	auto toggleItem = CCMenuItemLabel::create(toggleLbl, [hud](Ref*) {
+		auto box = dynamic_cast<CCEditBox*>(hud->getChildByTag(9902));
+		auto menu = hud->getChildByTag(9903);
+		if (box && menu)
+		{
+			bool nextState = !box->isVisible();
+			box->setVisible(nextState);
+			menu->setVisible(nextState);
+		}
+	});
+	toggleItem->setPosition(Vec2(winSize.width / 2, winSize.height - 22));
+	auto toggleMenu = CCMenu::create(toggleItem, nullptr);
+	toggleMenu->setPosition(Vec2::ZERO);
+	hud->addChild(toggleMenu, 501);
+}
+
 }
 
 }
@@ -693,6 +762,29 @@ void GameLayer::updateNetworkSync(float dt)
 	auto lan = LanManager::getInstance();
 	if (!lan->isMultiplayer())
 		return;
+    	// Perbarui tampilan In-Game Chat (berlaku untuk Host & Client)
+	auto newChats = lan->popChatMessages();
+	if (!newChats.empty() && _hudLayer)
+	{
+		static std::deque<string> s_battleChatLines;
+		for (const auto &c : newChats)
+		{
+			s_battleChatLines.push_back(c);
+			if (s_battleChatLines.size() > 3)
+				s_battleChatLines.pop_front();
+		}
+		string combined;
+		for (size_t i = 0; i < s_battleChatLines.size(); i++)
+		{
+			combined += s_battleChatLines[i];
+			if (i + 1 < s_battleChatLines.size()) combined += "\n";
+		}
+		auto chatLbl = dynamic_cast<CCLabelTTF*>(_hudLayer->getChildByTag(9901));
+		if (chatLbl)
+		{
+			chatLbl->setString(combined.c_str());
+		}
+	}
 
 	int winGrp = lan->getNetworkWinnerGroup();
 	if (winGrp != -1)
