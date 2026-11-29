@@ -235,6 +235,7 @@ function SelectLayer:init()
         -- call c++ layer function
         listener = function() self:onGameStart() end
     })
+    self._startBtn = start_btn
     local menu = ui.newMenu({start_btn})
     menu:setAnchorPoint(0, 0)
     menu:setPosition(width - 40, 36)
@@ -767,6 +768,18 @@ function SelectLayer:refreshMultiplayerSlots()
     local myId = ud:getIntegerForKey('net_my_id')
     local srvIdx = ud:getIntegerForKey('net_server_idx') or 0
     local onlineCnt = ud:getIntegerForKey('net_online_count') or 0
+    if self._startBtn then
+        if myId and myId > 0 then
+            local allReady = ud:getBoolForKey('net_all_ready')
+            if myId == 1 and allReady then
+                self._startBtn:setOpacity(255)
+            else
+                self._startBtn:setOpacity(110)
+            end
+        else
+            self._startBtn:setOpacity(255)
+        end
+    end
 
     if self._lobbyBtnLabel then
         self._lobbyBtnLabel:setString(string.format('[ Lobby %d: %d/20 ]', srvIdx + 1, onlineCnt))
