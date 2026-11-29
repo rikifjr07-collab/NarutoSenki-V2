@@ -71,7 +71,12 @@ struct NetMonsterSync
     uint32_t hp = 0;
     uint32_t maxHp = 0;
 };
-
+struct NetRoomInfo
+{
+	string roomName;
+	int playerCount = 0;
+	int maxPlayers = 6;
+};
 class LanManager : public ExitGames::LoadBalancing::Listener
 {
 public:
@@ -88,7 +93,8 @@ public:
 	void selectServer(int index);
 	int getSelectedServer() const { return _selectedServer; }
 	int getServerOnlineCount() const { return _onlineCount; }
-	void probeServerStats();
+	vector<NetRoomInfo> getPublicRoomList();
+    void probeServerStats();
 
 	// Username & Chat
 	void setMyUsername(const string &name);
@@ -160,7 +166,8 @@ private:
     void joinLobbyReturn() override {}
     void leaveLobbyReturn() override {}
     void onAppStatsUpdate(void) override;
-
+    void onRoomListUpdate(void) override;
+    vector<NetRoomInfo> _publicRooms;
     struct OutgoingPkt {
         string data;
         bool reliable;
