@@ -209,8 +209,7 @@ bool LanManager::startHost()
 {
 	disconnect();
 
-	int codeNum = 1000 + (rand() % 9000);
-	_roomCode = format("{}", codeNum);
+	_roomCode = getMyUsername();
 	_isHost = true;
 	_running = true;
 	_myPlayerId = 1;
