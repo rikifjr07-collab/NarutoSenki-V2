@@ -636,16 +636,23 @@ function SelectLayer:initMultiplayerUI()
     local slotMenu = ui.newMenu(slotMenuItems)
     slotMenu:setPosition(0, 0)
     self._mpSlotLayer:addChild(slotMenu, 5)
-    local chatBg = CCLayerColor:create(ccc4(0, 0, 0, 175), 145, 58)
-    chatBg:setPosition(6, 64)
-    self._mpSlotLayer:addChild(chatBg, 1)
+        -- Kotak Chat (Otomatis jadi Chat Server saat di lobi, dan Chat Room saat di dalam room)
+    local chatBg = CCLayerColor:create(ccc4(0, 0, 0, 180), 145, 64)
+    chatBg:setPosition(6, 58)
+    self:addChild(chatBg, 115)
+
+    self._chatTitleLbl = CCLabelTTF:create('[ Chat Server ]', 'Arial', 8)
+    self._chatTitleLbl:setAnchorPoint(CCPoint(0, 1))
+    self._chatTitleLbl:setPosition(9, 120)
+    self._chatTitleLbl:setColor(ccc3(120, 220, 255))
+    self:addChild(self._chatTitleLbl, 116)
 
     self._chatLines = {}
-    self._chatDisplay = CCLabelTTF:create('Chat Room siap...', 'Arial', 8, CCSizeMake(140, 36), kCCTextAlignmentLeft)
+    self._chatDisplay = CCLabelTTF:create('Menghubungkan chat...', 'Arial', 8, CCSizeMake(140, 32), kCCTextAlignmentLeft)
     self._chatDisplay:setAnchorPoint(CCPoint(0, 1))
-    self._chatDisplay:setPosition(9, 120)
+    self._chatDisplay:setPosition(9, 109)
     self._chatDisplay:setColor(ccc3(235, 235, 235))
-    self._mpSlotLayer:addChild(self._chatDisplay, 5)
+    self:addChild(self._chatDisplay, 116)
 
     local chatInputBg = CCScale9Sprite:createWithSpriteFrameName('team_bg.png')
     self._chatEditBox = CCEditBox:create(CCSizeMake(106, 18), chatInputBg)
@@ -655,13 +662,13 @@ function SelectLayer:initMultiplayerUI()
     self._chatEditBox:setPlaceHolder('Ketik chat...')
     self._chatEditBox:setMaxLength(50)
     self._chatEditBox:setReturnType(kKeyboardReturnTypeSend)
-    self._chatEditBox:setPosition(60, 74)
-    self._mpSlotLayer:addChild(self._chatEditBox, 6)
+    self._chatEditBox:setPosition(60, 68)
+    self:addChild(self._chatEditBox, 117)
 
     local sendChatLbl = CCLabelTTF:create('[Kirim]', 'Arial', 9)
     sendChatLbl:setColor(ccc3(120, 255, 120))
     local sendChatBtn = CCMenuItemLabel:create(sendChatLbl)
-    sendChatBtn:setPosition(132, 74)
+    sendChatBtn:setPosition(132, 68)
     sendChatBtn:registerScriptTapHandler(function()
         local msg = self._chatEditBox:getText()
         if msg and msg ~= '' then
@@ -671,7 +678,7 @@ function SelectLayer:initMultiplayerUI()
     end)
     local chatMenu = ui.newMenu({sendChatBtn})
     chatMenu:setPosition(0, 0)
-    self._mpSlotLayer:addChild(chatMenu, 6)
+    self:addChild(chatMenu, 117)
 
     self:schedule(function()
         self:refreshMultiplayerSlots()
@@ -697,15 +704,7 @@ function SelectLayer:refreshMultiplayerSlots()
         end
     end
 
-    if not myId or myId == 0 then
-        if self._mpSlotLayer then self._mpSlotLayer:setVisible(false) end
-        if self._teamSelector then self._teamSelector:setVisible(true) end
-        return
-    end
-
-    if self._mpSlotLayer then self._mpSlotLayer:setVisible(true) end
-    if self._teamSelector then self._teamSelector:setVisible(false) end
-
+    -- Selalu perbarui pesan chat baik saat di Chat Server maupun Chat Room
     local newChat = ud:getStringForKey('net_new_chat')
     if newChat and newChat ~= '' then
         ud:setStringForKey('net_new_chat', '')
@@ -719,6 +718,23 @@ function SelectLayer:refreshMultiplayerSlots()
             self._chatDisplay:setString(table.concat(self._chatLines, '\n'))
         end
     end
+
+    if not myId or myId == 0 then
+        if self._chatTitleLbl then
+            self._chatTitleLbl:setString('[ Chat Server ]')
+            self._chatTitleLbl:setColor(ccc3(120, 220, 255))
+        end
+        if self._mpSlotLayer then self._mpSlotLayer:setVisible(false) end
+        if self._teamSelector then self._teamSelector:setVisible(true) end
+        return
+    end
+
+    if self._chatTitleLbl then
+        self._chatTitleLbl:setString('[ Chat Room ]')
+        self._chatTitleLbl:setColor(ccc3(255, 220, 100))
+    end
+    if self._mpSlotLayer then self._mpSlotLayer:setVisible(true) end
+    if self._teamSelector then self._teamSelector:setVisible(false) end
 
     for i = 0, 5 do
         local owner = ud:getIntegerForKey('net_slot_owner_' .. tostring(i)) or 0
