@@ -166,7 +166,12 @@ int LanManager::getMySlotIndex()
 
 void LanManager::disconnect()
 {
+	bool wasRunning = _running;
 	_running = false;
+	if (wasRunning)
+	{
+		std::this_thread::sleep_for(std::chrono::milliseconds(160));
+	}
 	_isHost = false;
 	_isClient = false;
 	_isProbingStats = false;
@@ -249,6 +254,7 @@ bool LanManager::joinHost(const string &roomCodeOrIp)
 	std::thread(&LanManager::networkThreadLoop, this).detach();
 	return true;
 }
+
 void LanManager::networkThreadLoop()
 {
 	int srvIdx = _selectedServer;
@@ -296,6 +302,11 @@ void LanManager::networkThreadLoop()
 	}
 
 	client->disconnect();
+	for (int i = 0; i < 10; i++)
+	{
+		client->service();
+		std::this_thread::sleep_for(std::chrono::milliseconds(15));
+	}
 	_photonClient = nullptr;
 	delete client;
 }
@@ -340,6 +351,9 @@ void LanManager::connectReturn(int errorCode, const JString& errorString, const 
 	{
 		std::lock_guard<std::mutex> lock(_dataMutex);
 		_statusMsg = format("Lobby {} Siap", _selectedServer + 1);
+		RoomOptions chatOpts;
+		chatOpts.setMaxPlayers(20);
+		_photonClient->opJoinOrCreateRoom(JString(L"GLOBAL_LOBBY_CHAT"), chatOpts);
 		return;
 	}
 
@@ -381,6 +395,17 @@ void LanManager::createRoomReturn(int localPlayerNr, const Hashtable& gameProper
 
 void LanManager::joinRoomReturn(int localPlayerNr, const Hashtable& gameProperties, const Hashtable& playerProperties, int errorCode, const JString& errorString)
 {
+	if (_isProbingStats)
+	{
+		if (errorCode == 0)
+		{
+			_channelSubscribed = true;
+			std::lock_guard<std::mutex> lock(_dataMutex);
+			_chatQueue.push_back(format("Sistem: Terhubung ke Chat Lobby {}.", _selectedServer + 1));
+		}
+		return;
+	}
+
 	if (errorCode == 0)
 	{
 		_channelSubscribed = true;
@@ -434,6 +459,21 @@ void LanManager::processGamePacket(const string &taggedPkt)
 	if (taggedPkt.size() < 3) return;
 	char senderRole = taggedPkt[0];
 	string pkt = taggedPkt.substr(2);
+
+	if (_isProbingStats)
+	{
+		if (pkt.find("CHAT:") == 0)
+		{
+			string chatLine = pkt.substr(5);
+			std::lock_guard<std::mutex> lock(_dataMutex);
+			string myPrefix = _myUsername + ": ";
+			if (chatLine.find(myPrefix) != 0)
+			{
+				_chatQueue.push_back(chatLine);
+			}
+		}
+		return;
+	}
 
 	if (_isHost && senderRole == 'H') return;
 	if (_isClient && senderRole == 'C') return;
@@ -575,6 +615,7 @@ void LanManager::processGamePacket(const string &taggedPkt)
 			}
 		}
 	}
+
     	else if (_isClient)
 	{
 		if (pkt.find("ASSIGN:") == 0)
