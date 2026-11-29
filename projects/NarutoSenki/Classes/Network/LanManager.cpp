@@ -329,6 +329,33 @@ void LanManager::onAppStatsUpdate(void)
 	}
 }
 
+void LanManager::onRoomListUpdate(void)
+{
+	if (!_photonClient) return;
+	const auto& rooms = _photonClient->getRoomList();
+	vector<NetRoomInfo> list;
+	for (unsigned int i = 0; i < rooms.getSize(); i++)
+	{
+		const auto* r = rooms[i];
+		if (r && r->getIsOpen() && r->getIsVisible())
+		{
+			string rName = r->getName().UTF8Representation().cstr();
+			if (rName != "GLOBAL_LOBBY_CHAT")
+			{
+				list.push_back({rName, r->getPlayerCount(), r->getMaxPlayers()});
+			}
+		}
+	}
+	std::lock_guard<std::mutex> lock(_dataMutex);
+	_publicRooms = list;
+}
+
+vector<NetRoomInfo> LanManager::getPublicRoomList()
+{
+	std::lock_guard<std::mutex> lock(_dataMutex);
+	return _publicRooms;
+}
+
 void LanManager::connectReturn(int errorCode, const JString& errorString, const JString& region, const JString& cluster)
 {
 	if (errorCode != 0)
@@ -351,9 +378,6 @@ void LanManager::connectReturn(int errorCode, const JString& errorString, const 
 	{
 		std::lock_guard<std::mutex> lock(_dataMutex);
 		_statusMsg = format("Lobby {} Siap", _selectedServer + 1);
-		RoomOptions chatOpts;
-		chatOpts.setMaxPlayers(20);
-		_photonClient->opJoinOrCreateRoom(JString(L"GLOBAL_LOBBY_CHAT"), chatOpts);
 		return;
 	}
 
