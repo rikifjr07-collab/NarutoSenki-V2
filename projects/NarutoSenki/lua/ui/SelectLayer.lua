@@ -548,13 +548,21 @@ function SelectLayer:initMultiplayerUI()
     end)
     self:addChild(self._nameEditBox, 120)
 
-    local hostLabel = CCLabelTTF:create('[ HOST ]', 'Arial', 11)
-    local hostBtn = CCMenuItemLabel:create(hostLabel)
+    self._hostBtnLabel = CCLabelTTF:create('[ HOST ]', 'Arial', 11)
+    local hostBtn = CCMenuItemLabel:create(self._hostBtnLabel)
     hostBtn:registerScriptTapHandler(function()
-        local txt = self._nameEditBox:getText()
-        if txt and txt ~= '' then ud:setStringForKey('net_cmd', 'NAME:' .. txt) end
-        ud:setStringForKey('net_cmd', 'HOST')
-        audio.playSound('Audio/Menu/confirm.ogg')
+        local myId = ud:getIntegerForKey('net_my_id')
+        if myId and myId > 0 then
+            -- Sedang di dalam room -> Keluar kembali ke Lobby Server
+            ud:setStringForKey('net_cmd', 'DISCONNECT')
+            audio.playSound('Audio/Menu/cancel.ogg')
+        else
+            -- Sedang di luar room -> Buat Room baru
+            local txt = self._nameEditBox:getText()
+            if txt and txt ~= '' then ud:setStringForKey('net_cmd', 'NAME:' .. txt) end
+            ud:setStringForKey('net_cmd', 'HOST')
+            audio.playSound('Audio/Menu/confirm.ogg')
+        end
     end)
 
     local editBg = CCScale9Sprite:createWithSpriteFrameName('team_bg.png')
@@ -769,6 +777,15 @@ function SelectLayer:refreshMultiplayerSlots()
             self._netStatusLabel:setString(status)
         else
             self._netStatusLabel:setString('Status: Offline (3v3)')
+        end
+    end
+    if self._hostBtnLabel then
+        if myId and myId > 0 then
+            self._hostBtnLabel:setString('[ KELUAR ]')
+            self._hostBtnLabel:setColor(ccc3(255, 110, 110))
+        else
+            self._hostBtnLabel:setString('[ HOST ]')
+            self._hostBtnLabel:setColor(ccc3(255, 255, 255))
         end
     end
 
